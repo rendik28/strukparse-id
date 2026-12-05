@@ -30,7 +30,7 @@ paths:
           schema:
             type: string
             default: Jakarta
-          description: Nama kota (30 kota besar). Contoh: Jakarta, Surabaya, Bandung, Medan, Makassar, Jayapura.
+          description: "Nama kota (30 kota besar). Contoh: Jakarta, Surabaya, Bandung, Medan, Makassar, Jayapura."
         - name: tanggal
           in: query
           required: false

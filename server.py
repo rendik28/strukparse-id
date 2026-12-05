@@ -10,8 +10,10 @@ Endpoint:
   GET  /v1/horoskop?zodiak=aries / ?tanggal=YYYY-MM-DD (tgl lahir)
        [&hari=YYYY-MM-DD] -> horoskop harian
   Endpoint /v1/* butuh auth yang sama seperti /v1/parse: bila env
-  RAPIDAPI_PROXY_SECRET di-set, hanya request dengan header
-  X-RapidAPI-Proxy-Secret yang cocok; bila tidak, pakai X-API-Key.
+  RAPIDAPI_PROXY_SECRET / RAPIDAPI_PROXY_SECRETS di-set, hanya request
+  dengan header X-RapidAPI-Proxy-Secret yang cocok (RapidAPI memberi
+  secret BERBEDA untuk tiap listing — daftar dipisah koma); bila tidak
+  di-set, pakai X-API-Key.
   401 key hilang/salah, 400 body bukan JSON / text kosong,
   429 kuota harian key habis, 422 parser gagal (server tetap jalan).
 Kunci di keys.json, pemakaian harian di usage.json (dibuat otomatis).
@@ -59,13 +61,29 @@ def _today():
     return date.today().isoformat()
 
 
+def _proxy_secrets():
+    """Kumpulan proxy secret RapidAPI yang diterima (satu per listing —
+    RapidAPI menerbitkan secret berbeda untuk tiap listing, UUID 36
+    karakter). Diambil dari env RAPIDAPI_PROXY_SECRET (satu, lama) dan/
+    atau RAPIDAPI_PROXY_SECRETS (daftar dipisah koma). Kosong bila tak
+    di-set — artinya mode X-API-Key (lokal/demo)."""
+    secrets = set()
+    single = os.environ.get("RAPIDAPI_PROXY_SECRET")
+    if single:
+        secrets.add(single.strip())
+    multi = os.environ.get("RAPIDAPI_PROXY_SECRETS")
+    if multi:
+        secrets.update(s.strip() for s in multi.split(",") if s.strip())
+    return secrets
+
+
 def _auth(h):
     """Cek auth untuk endpoint /v1/*. Kembalikan (True, key) bila lolos,
     atau (False, status, payload) bila ditolak. Aturan sama seperti
     /v1/parse: proxy secret bila di-set, kalau tidak X-API-Key."""
-    proxy_secret = os.environ.get("RAPIDAPI_PROXY_SECRET")
-    if proxy_secret:
-        if h.get("x-rapidapi-proxy-secret") != proxy_secret:
+    secrets = _proxy_secrets()
+    if secrets:
+        if h.get("x-rapidapi-proxy-secret") not in secrets:
             return False, 401, {"error": "missing or invalid proxy secret"}
         return True, "rapidapi"
     key = h.get("x-api-key")
@@ -160,13 +178,13 @@ def handle(method, path, headers, body):
     if method != "POST" or path_only != "/v1/parse":
         return 404, {"error": "not found"}, {}
 
-    # Kalau RAPIDAPI_PROXY_SECRET di-set (deploy produksi), HANYA
+    # Kalau proxy secret RapidAPI di-set (deploy produksi), HANYA
     # request lewat proxy RapidAPI yang diterima — ini mencegah orang
     # memanggil server langsung tanpa bayar. RapidAPI yang mengatur
     # key & limit per plan; server hanya mencatat pemakaian.
-    proxy_secret = os.environ.get("RAPIDAPI_PROXY_SECRET")
-    if proxy_secret:
-        if h.get("x-rapidapi-proxy-secret") != proxy_secret:
+    secrets = _proxy_secrets()
+    if secrets:
+        if h.get("x-rapidapi-proxy-secret") not in secrets:
             return 401, {"error": "missing or invalid proxy secret"}, {}
         key = "rapidapi"
         keys = {"rapidapi": {"daily_limit": 1000000}}

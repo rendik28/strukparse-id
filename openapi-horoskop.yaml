@@ -34,7 +34,7 @@ paths:
           schema:
             type: string
             default: aries
-          description: Nama zodiak (Indonesia/Inggris). Contoh: aries, kanker, skorpio, pises.
+          description: "Nama zodiak (Indonesia/Inggris). Contoh: aries, kanker, skorpio, pises."
         - name: tanggal
           in: query
           required: false
