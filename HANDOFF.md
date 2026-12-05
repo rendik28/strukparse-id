@@ -70,7 +70,11 @@ sama persis (tes regresi: parse KOPI SENJA total 18000 tetap lolos).
 - HTTP lokal dites di **http.server dan wsgiref** (query string sampai
   lewat WSGI setelah perbaikan `wsgi.py` — PATH_INFO tidak membawa
   query, jadi `QUERY_STRING` kini ditempel ke path sebelum `handle()`).
-- Total tes: **50+ cek, semua lolos** (`python3 test_products.py`).
+- Total tes: **51 cek, semua lolos** (`python3 test_products.py`,
+  dijalankan terakhir 5 Des 2026 ~16:59 WIB setelah push), termasuk
+  **tes mirror: saat `data.bmkg.go.id` disimulasikan diblokir,
+  `/v1/gempa` tetap 200 dari mirror GitHub** (`data_cache: mirror`).
+  `python3 test_parse.py` tetap 100% (80/80).
 
 ---
 
