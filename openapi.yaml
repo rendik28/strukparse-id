@@ -13,8 +13,8 @@ info:
     are blocked by a proxy secret (see server.py).
   version: 1.0.0
 servers:
-  - url: https://strukparse-id.onrender.com
-    description: Production on Render (ganti dengan URL deploy kamu)
+  - url: https://rendik28.pythonanywhere.com
+    description: Production on PythonAnywhere
 paths:
   /health:
     get:
