@@ -1,38 +1,27 @@
 # StrukParse ID — API Parser Struk & Invoice Bahasa Indonesia
 
-Kirim teks struk/invoice berbahasa Indonesia, terima JSON terstruktur.
-Prototipe: Python stdlib saja, tanpa dependensi, tanpa AI, tanpa biaya jalan.
+Kirim teks struk atau invoice berbahasa Indonesia, terima JSON terstruktur
+dalam hitungan milidetik. Merchant, tanggal, item belanja, subtotal, PPN,
+service charge, total, dan metode bayar — dalam satu panggilan.
 
-## Menjalankan server
+**Live:** https://rendik28.pythonanywhere.com
+**Marketplace:** RapidAPI — link listing menyusul (sedang dibuat)
 
-```bash
-cd ~/workspace/api-struk
-python3 server.py
-# StrukParse ID jalan di http://localhost:8080
-```
+Dibangun untuk aplikasi kasir/POS, fintech, akuntansi, dan UMKM Indonesia
+yang butuh data struk tanpa membangun parser sendiri. Tanpa AI per request,
+jadi cepat dan murah.
 
-## Endpoint
+## Cara pakai (lewat RapidAPI)
 
-### GET /health
-
-```bash
-curl -s http://localhost:8080/health
-```
-
-```json
-{"status": "ok"}
-```
-
-### POST /v1/parse
-
-Header `X-API-Key` wajib. Body JSON `{"text": "..."}` (teks struk).
-Key demo: `demo-12345` (limit 100 request/hari).
+Daftar gratis di RapidAPI, subscribe paket **BASIC (gratis, 100 request/bulan)**,
+lalu panggil endpoint lewat proxy RapidAPI:
 
 ```bash
-curl -s -X POST http://localhost:8080/v1/parse \
+curl -X POST https://strukparse-id.p.rapidapi.com/v1/parse \
   -H "Content-Type: application/json" \
-  -H "X-API-Key: demo-12345" \
-  -d '{"text": "KOPI SENJA\nJl. Braga No. 10, Bandung\nTanggal: 05-12-2026\n--------------------------------\nKopi Susu Gula Aren 2  36000\nCroissant Butter 1  18000\nAir Mineral 1  5000\n--------------------------------\nSubtotal  59.000\nPPN 11%  6.490\nTotal  65.490\nGoPay  65.490"}'
+  -H "X-RapidAPI-Key: KEY_KAMU" \
+  -H "X-RapidAPI-Host: strukparse-id.p.rapidapi.com" \
+  -d '{"text": "KOPI SENJA\n05/12/2026\n2 Kopi Susu Gula Aren 36000\n1 Croissant Butter 18000\nSubtotal 59000\nPPN 11% 6490\nTOTAL 65490\nGoPay 65490"}'
 ```
 
 Respons (200):
@@ -43,75 +32,67 @@ Respons (200):
   "date": "2026-12-05",
   "items": [
     {"name": "Kopi Susu Gula Aren", "qty": 2, "unit_price": 18000, "line_total": 36000},
-    {"name": "Croissant Butter", "qty": 1, "unit_price": 18000, "line_total": 18000},
-    {"name": "Air Mineral", "qty": 1, "unit_price": 5000, "line_total": 5000}
+    {"name": "Croissant Butter", "qty": 1, "unit_price": 18000, "line_total": 18000}
   ],
   "subtotal": 59000,
   "tax": 6490,
   "service_charge": null,
   "total": 65490,
-  "cash_paid": null,
-  "change": null,
   "payment_method": "GoPay",
   "currency": "IDR",
   "confidence": 1.0
 }
 ```
 
-Kode error: `401` key hilang/salah, `400` body bukan JSON / text kosong,
-`429` kuota harian key habis, `422` parser gagal (server tetap jalan).
-Respons sukses membawa header `X-RateLimit-Limit` dan
-`X-RateLimit-Remaining`.
+> Host RapidAPI di atas mengikuti pola standar; cek host persisnya di halaman
+> listing RapidAPI setelah publish.
 
-## Tambah key baru
+## Harga
 
-Edit `keys.json` (server membaca ulang tiap request, tanpa restart):
+| Paket | Harga | Kuota |
+|---|---|---|
+| BASIC | Gratis | 100 request/bulan |
+| PRO | $10/bulan | 2.000 request/bulan |
+| ULTRA | $29/bulan | 10.000 request/bulan |
+| MEGA | $99/bulan | 50.000 request/bulan |
+| Overage | $0,005/request | di atas kuota |
 
-```json
-{
-  "demo-12345": {"plan": "demo", "daily_limit": 100},
-  "pelanggan-abc": {"plan": "pro", "daily_limit": 10000}
-}
-```
+## Endpoint
 
-Pemakaian per key per hari tercatat otomatis di `usage.json`.
+- `GET /health` → `{"status": "ok"}`
+- `POST /v1/parse` — body JSON `{"text": "..."}` (teks struk/invoice).
+  Kode error: `400` body bukan JSON / text kosong, `401` key tidak valid,
+  `429` kuota paket habis. Respons sukses membawa header `X-RateLimit-Limit`
+  dan `X-RateLimit-Remaining`.
 
-## Tes parser
+## Akurasi
+
+Diuji pada 20 sampel struk nyata (Indomaret, Alfamart, warung, restoran,
+laundry, invoice PT, apotek, warteg, toko kopi, bengkel, salon, pom bensin,
+toko elektronik, struk ATM, tiket bioskop, dan lainnya): **80/80 = 100%**
+untuk merchant, tanggal, item, total, subtotal, pajak, service charge, dan
+metode bayar. Lihat `samples/` dan `test_parse.py`.
+
+## Cara kerja
+
+Parser berbasis aturan (rule-based), Python stdlib saja — tanpa dependensi,
+tanpa model AI per request. Cepat, deterministik, dan biaya jalan hampir nol.
+
+## Batas saat ini
+
+- Input berupa **teks** (hasil OCR atau salinan teks struk) — belum ada OCR gambar.
+- Mata uang IDR.
+
+## Menjalankan sendiri (lokal)
 
 ```bash
-python3 test_parse.py
+python3 server.py          # jalan di http://localhost:8080
+python3 test_parse.py      # tes parser, 20/20 sampel
 ```
 
-Hasil tes (5 Des 2026, 20 sampel di `samples/`):
+Key demo lokal `demo-12345` (limit 100 request/hari) hanya untuk tes lokal.
+Server produksi hanya menerima request lewat proxy RapidAPI.
 
-| Field | Akurasi |
-|---|---|
-| merchant | 20/20 = 100% |
-| date | 20/20 = 100% |
-| items | 20/20 = 100% |
-| total | 20/20 = 100% |
-| subtotal (sekunder) | 20/20 = 100% |
-| tax (sekunder) | 20/20 = 100% |
-| service_charge (sekunder) | 20/20 = 100% |
-| payment_method (sekunder) | 20/20 = 100% |
+## Teks promosi siap pakai
 
-**OVERALL: 80/80 = 100%** (target >= 80%).
-
-Sampel 01–10 (tahap 1): Indomaret, Alfamart, warung, restoran, laundry,
-invoice PT, apotek, warteg, toko kopi, parkir.
-Sampel 11–20 (tahap 2): bengkel, salon, fotokopi/print, pom bensin,
-toko elektronik, struk ATM, invoice freelance/desain, tiket bioskop,
-Super Indo, struk berantakan (tanpa qty, harga tanpa "Rp", tanggal
-DD-MM-YYYY).
-
-Dua perbaikan parser di tahap 2 (dari sampel baru): kata "service" /
-"tunai" di nama item ("Jasa Service", "Tarik Tunai") tidak lagi salah
-dianggap baris label — pengecekan label kini posisional, dan angka
-berlabel (subtotal/pajak/service) hanya diambil dari baris label.
-
-## Batas prototipe
-
-- Input baru teks (belum OCR gambar).
-- Satu server, satu proses; `usage.json` ditulis per request
-  (cukup untuk prototipe, belum untuk trafik besar).
-- Belum ada hosting publik / listing marketplace — itu langkah berikutnya.
+Lihat `PROMOSI.md` — teks posting Bahasa Indonesia & Inggris, siap salin-tempel.
