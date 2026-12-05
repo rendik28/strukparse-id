@@ -7,6 +7,12 @@ service charge, total, dan metode bayar — dalam satu panggilan.
 **Live:** https://rendik28.pythonanywhere.com
 **Marketplace:** RapidAPI — [StrukParse ID di RapidAPI](https://rapidapi.com/rendik28/api/strukparse-id-indonesian-receipt-invoice-parser-api)
 
+Produk lain dari server yang sama (semua live di RapidAPI):
+- [Jadwal Sholat Indonesia](https://rapidapi.com/rendik28/api/jadwal-sholat-indonesia-prayer-times-api) — jadwal sholat harian per kota, metode Kemenag RI
+- [Cuaca Indonesia (BMKG)](https://rapidapi.com/rendik28/api/cuaca-indonesia-bmkg-weather-forecast-api) — prakiraan cuaca 3 hari per kota, sumber BMKG
+- [Gempa Terkini Indonesia (BMKG)](https://rapidapi.com/rendik28/api/gempa-terkini-indonesia-bmkg-earthquake-api) — gempa terbaru dan dirasakan, sumber BMKG
+- [Horoskop Harian Indonesia](https://rapidapi.com/rendik28/api/horoskop-harian-indonesia-daily-horoscope-api) — horoskop harian per zodiak
+
 Dibangun untuk aplikasi kasir/POS, fintech, akuntansi, dan UMKM Indonesia
 yang butuh data struk tanpa membangun parser sendiri. Tanpa AI per request,
 jadi cepat dan murah.
