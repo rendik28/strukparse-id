@@ -1,11 +1,11 @@
 # Bahan Promosi — StrukParse ID
 
-Teks siap salin-tempel. Ganti `[LINK RAPIDAPI]` dengan URL listing begitu
+Teks siap salin-tempel. Link RapidAPI sudah terisi (listing live 5 Des 2026).
 publish selesai (browser sedang mengerjakannya).
 
 **Link yang dipakai:**
 - API live: https://rendik28.pythonanywhere.com
-- Listing RapidAPI: `[LINK RAPIDAPI]` (menyusul)
+- Listing RapidAPI: `https://rapidapi.com/rendik28/api/strukparse-id-indonesian-receipt-invoice-parser-api`
 - Repo GitHub: https://github.com/rendik28/strukparse-id
 
 ---
@@ -13,7 +13,7 @@ publish selesai (browser sedang mengerjakannya).
 ## 1. Indonesia — pendek (WhatsApp / Telegram / grup Facebook)
 
 > Baru rilis: **StrukParse ID** — API parser struk & invoice Bahasa Indonesia. Kirim teks struk (Indomaret, warung, resto, invoice PT), terima JSON rapi: merchant, item, subtotal, PPN, total, metode bayar. Gratis 100 request/bulan. Cocok buat aplikasi kasir, POS, akuntansi & fintech.
-> Coba di sini: [LINK RAPIDAPI]
+> Coba di sini: https://rapidapi.com/rendik28/api/strukparse-id-indonesian-receipt-invoice-parser-api
 
 ## 2. Indonesia — sedang (Facebook / LinkedIn)
 
@@ -24,12 +24,12 @@ publish selesai (browser sedang mengerjakannya).
 > Akurasi 100% di 20 sampel struk nyata. Tanpa AI per request, jadi responsnya hitungan milidetik.
 >
 > Paket gratis 100 request/bulan, PRO $10/bulan untuk 2.000 request.
-> Coba gratis: [LINK RAPIDAPI]
+> Coba gratis: https://rapidapi.com/rendik28/api/strukparse-id-indonesian-receipt-invoice-parser-api
 
 ## 3. English — short (X / Threads)
 
 > Just launched: **StrukParse ID** — an API that turns Indonesian receipts & invoices into clean JSON. Merchant, line items, subtotal, 11% VAT, total, payment method — one call. Free tier: 100 requests/month. Built for POS, fintech & accounting apps in Indonesia.
-> Try it: [LINK RAPIDAPI]
+> Try it: https://rapidapi.com/rendik28/api/strukparse-id-indonesian-receipt-invoice-parser-api
 
 ## 4. English — medium (Product Hunt / dev.to / Reddit)
 
@@ -40,7 +40,7 @@ publish selesai (browser sedang mengerjakannya).
 > It's rule-based, stdlib-only Python — no AI model per request, so it's fast (milliseconds) and cheap. Tested 100% accurate on 20 real receipt samples.
 >
 > Free tier: 100 requests/month. PRO $10/mo for 2,000.
-> Try it free: [LINK RAPIDAPI]
+> Try it free: https://rapidapi.com/rendik28/api/strukparse-id-indonesian-receipt-invoice-parser-api
 
 ## 5. Judul & tagline (pilih satu)
 

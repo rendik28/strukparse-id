@@ -5,7 +5,7 @@ dalam hitungan milidetik. Merchant, tanggal, item belanja, subtotal, PPN,
 service charge, total, dan metode bayar — dalam satu panggilan.
 
 **Live:** https://rendik28.pythonanywhere.com
-**Marketplace:** RapidAPI — link listing menyusul (sedang dibuat)
+**Marketplace:** RapidAPI — [StrukParse ID di RapidAPI](https://rapidapi.com/rendik28/api/strukparse-id-indonesian-receipt-invoice-parser-api)
 
 Dibangun untuk aplikasi kasir/POS, fintech, akuntansi, dan UMKM Indonesia
 yang butuh data struk tanpa membangun parser sendiri. Tanpa AI per request,
@@ -17,10 +17,10 @@ Daftar gratis di RapidAPI, subscribe paket **BASIC (gratis, 100 request/bulan)**
 lalu panggil endpoint lewat proxy RapidAPI:
 
 ```bash
-curl -X POST https://strukparse-id.p.rapidapi.com/v1/parse \
+curl -X POST https://strukparse-id-indonesian-receipt-invoice-parser-api.p.rapidapi.com/v1/parse \
   -H "Content-Type: application/json" \
   -H "X-RapidAPI-Key: KEY_KAMU" \
-  -H "X-RapidAPI-Host: strukparse-id.p.rapidapi.com" \
+  -H "X-RapidAPI-Host: strukparse-id-indonesian-receipt-invoice-parser-api.p.rapidapi.com" \
   -d '{"text": "KOPI SENJA\n05/12/2026\n2 Kopi Susu Gula Aren 36000\n1 Croissant Butter 18000\nSubtotal 59000\nPPN 11% 6490\nTOTAL 65490\nGoPay 65490"}'
 ```
 

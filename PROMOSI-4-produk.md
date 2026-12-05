@@ -5,7 +5,7 @@ Ganti `[LINK ...]` dengan URL listing RapidAPI begitu publish selesai.
 
 **Link yang dipakai:**
 - API live: https://rendik28.pythonanywhere.com
-- Listing StrukParse: `[LINK RAPIDAPI STRUKPARSE]` (sedang dibuat)
+- Listing StrukParse: `https://rapidapi.com/rendik28/api/strukparse-id-indonesian-receipt-invoice-parser-api` (live 5 Des 2026)
 - Listing Sholat: `[LINK RAPIDAPI SHOLAT]`
 - Listing Cuaca: `[LINK RAPIDAPI CUACA]`
 - Listing Gempa: `[LINK RAPIDAPI GEMPA]`
