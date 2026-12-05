@@ -7,6 +7,10 @@ Endpoint:
   401 key hilang/salah, 400 body bukan JSON / text kosong,
   429 kuota harian key habis, 422 parser gagal (server tetap jalan).
 Kunci di keys.json, pemakaian harian di usage.json (dibuat otomatis).
+
+Logika inti ada di handle() supaya bisa dipakai dua jalan:
+  - http.server (server.py, dipakai lokal & Render)
+  - WSGI (wsgi.py, dipakai PythonAnywhere)
 """
 
 import json
@@ -43,6 +47,69 @@ def _today():
     return date.today().isoformat()
 
 
+def handle(method, path, headers, body):
+    """Tangani satu request, kembalikan (status, payload_dict, extra_headers).
+
+    method: "GET"/"POST". path: "/health" atau "/v1/parse" (query diabaikan).
+    headers: mapping nama-header -> nilai (besar-kecil huruf diabaikan).
+    body: bytes body request (b"" kalau tidak ada).
+    Dipakai handler http.server dan aplikasi WSGI (wsgi.py) — satu perilaku.
+    """
+    h = {str(k).lower(): v for k, v in dict(headers).items()}
+    path = path.split("?", 1)[0]
+
+    if method == "GET":
+        if path == "/health":
+            return 200, {"status": "ok"}, {}
+        return 404, {"error": "not found"}, {}
+
+    if method != "POST" or path != "/v1/parse":
+        return 404, {"error": "not found"}, {}
+
+    # Kalau RAPIDAPI_PROXY_SECRET di-set (deploy produksi), HANYA
+    # request lewat proxy RapidAPI yang diterima — ini mencegah orang
+    # memanggil server langsung tanpa bayar. RapidAPI yang mengatur
+    # key & limit per plan; server hanya mencatat pemakaian.
+    proxy_secret = os.environ.get("RAPIDAPI_PROXY_SECRET")
+    if proxy_secret:
+        if h.get("x-rapidapi-proxy-secret") != proxy_secret:
+            return 401, {"error": "missing or invalid proxy secret"}, {}
+        key = "rapidapi"
+        keys = {"rapidapi": {"daily_limit": 1000000}}
+    else:
+        key = h.get("x-api-key")
+        keys = _load_json(KEYS_FILE, {})
+        if not key or key not in keys:
+            return 401, {"error": "missing or invalid X-API-Key"}, {}
+
+    try:
+        parsed = json.loads(body.decode("utf-8")) if body else None
+    except (ValueError, UnicodeDecodeError):
+        return 400, {"error": "body harus JSON yang valid"}, {}
+    if (not isinstance(parsed, dict) or not isinstance(parsed.get("text"), str)
+            or not parsed["text"].strip()):
+        return 400, {"error":
+                     'body harus JSON {"text": "..."} dengan text tidak kosong'}, {}
+
+    limit = int(keys[key].get("daily_limit", 100))
+    usage = _load_json(USAGE_FILE, {})
+    today = _today()
+    used = int(usage.get(key, {}).get(today, 0))
+    if used >= limit:
+        return 429, {"error": "kuota harian key ini habis (%d/hari)" % limit}, {
+            "X-RateLimit-Limit": limit, "X-RateLimit-Remaining": 0}
+
+    try:
+        result = parse_receipt(parsed["text"])
+    except Exception as exc:  # server tetap jalan, balas 422
+        return 422, {"error": "gagal mem-parse teks: %s" % exc}, {}
+
+    usage.setdefault(key, {})[today] = used + 1
+    _save_json(USAGE_FILE, usage)
+    return 200, result, {"X-RateLimit-Limit": limit,
+                         "X-RateLimit-Remaining": limit - used - 1}
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -61,71 +128,17 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        if self.path == "/health":
-            self._send(200, {"status": "ok"})
-        else:
-            self._send(404, {"error": "not found"})
+        code, payload, extra = handle("GET", self.path, self.headers, b"")
+        self._send(code, payload, extra)
 
     def do_POST(self):
-        if self.path != "/v1/parse":
-            self._send(404, {"error": "not found"})
-            return
-
-        # Kalau RAPIDAPI_PROXY_SECRET di-set (deploy produksi), HANYA
-        # request lewat proxy RapidAPI yang diterima — ini mencegah orang
-        # memanggil server langsung tanpa bayar. RapidAPI yang mengatur
-        # key & limit per plan; server hanya mencatat pemakaian.
-        proxy_secret = os.environ.get("RAPIDAPI_PROXY_SECRET")
-        if proxy_secret:
-            if self.headers.get("X-RapidAPI-Proxy-Secret") != proxy_secret:
-                self._send(401, {"error": "missing or invalid proxy secret"})
-                return
-            key = "rapidapi"
-            keys = {"rapidapi": {"daily_limit": 1000000}}
-        else:
-            key = self.headers.get("X-API-Key")
-            keys = _load_json(KEYS_FILE, {})
-            if not key or key not in keys:
-                self._send(401, {"error": "missing or invalid X-API-Key"})
-                return
-
         try:
             length = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             length = 0
-        try:
-            raw = self.rfile.read(length) if length > 0 else b""
-            body = json.loads(raw.decode("utf-8")) if raw else None
-        except (ValueError, UnicodeDecodeError):
-            self._send(400, {"error": "body harus JSON yang valid"})
-            return
-        if (not isinstance(body, dict) or not isinstance(body.get("text"), str)
-                or not body["text"].strip()):
-            self._send(400, {"error":
-                             'body harus JSON {"text": "..."} dengan text tidak kosong'})
-            return
-
-        limit = int(keys[key].get("daily_limit", 100))
-        usage = _load_json(USAGE_FILE, {})
-        today = _today()
-        used = int(usage.get(key, {}).get(today, 0))
-        if used >= limit:
-            self._send(429, {"error": "kuota harian key ini habis (%d/hari)" % limit},
-                       {"X-RateLimit-Limit": limit,
-                        "X-RateLimit-Remaining": 0})
-            return
-
-        try:
-            result = parse_receipt(body["text"])
-        except Exception as exc:  # server tetap jalan, balas 422
-            self._send(422, {"error": "gagal mem-parse teks: %s" % exc})
-            return
-
-        usage.setdefault(key, {})[today] = used + 1
-        _save_json(USAGE_FILE, usage)
-        self._send(200, result,
-                   {"X-RateLimit-Limit": limit,
-                    "X-RateLimit-Remaining": limit - used - 1})
+        raw = self.rfile.read(length) if length > 0 else b""
+        code, payload, extra = handle("POST", self.path, self.headers, raw)
+        self._send(code, payload, extra)
 
 
 if __name__ == "__main__":
