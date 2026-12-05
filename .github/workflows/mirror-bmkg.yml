@@ -1,0 +1,45 @@
+# Mirror feed gempa BMKG ke repo (fallback hosting gratis).
+#
+# CATATAN PENEMPATAN: file ini disimpan di docs/ karena token GitHub
+# (OAuth App gh CLI) TIDAK punya scope `workflow` — push file di
+# .github/workflows/ DITOLAK GitHub. Untuk mengaktifkan Action ini,
+# salin file ini ke .github/workflows/mirror-bmkg.yml lewat web UI
+# GitHub (Add file > Create new file) atau dengan token yang punya
+# scope workflow. Sampai itu dilakukan, mirror TIDAK berjalan otomatis;
+# file seed di data-bmkg/ tetap ada tapi tidak diperbarui.
+#
+# Masalah yang dipecahkan: data.bmkg.go.id TIDAK ada di allowlist
+# internet gratis PythonAnywhere (dicek 5 Des 2026), jadi server PA
+# tidak bisa mengambil feed gempa langsung. Action ini mengambil 3
+# feed tiap 5 menit dan commit ke data-bmkg/ bila berubah; server lalu
+# mengambilnya lewat api.github.com (ADA di allowlist PA) — lihat
+# bmkg.py _fetch_gempa(). Action terjadwal di repo publik gratis;
+# commit hanya bila ada perubahan.
+name: Mirror BMKG earthquake feeds
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch BMKG feeds
+        run: |
+          mkdir -p data-bmkg
+          curl -fsSL -m 30 https://data.bmkg.go.id/DataMKG/TEWS/autogempa.json -o data-bmkg/autogempa.json
+          curl -fsSL -m 30 https://data.bmkg.go.id/DataMKG/TEWS/gempaterkini.json -o data-bmkg/gempaterkini.json
+          curl -fsSL -m 30 https://data.bmkg.go.id/DataMKG/TEWS/gempadirasakan.json -o data-bmkg/gempadirasakan.json
+      - name: Commit if changed
+        run: |
+          git config user.name "bmkg-mirror"
+          git config user.email "bmkg-mirror@users.noreply.github.com"
+          git add data-bmkg/
+          git diff --cached --quiet || git commit -m "mirror: perbarui feed gempa BMKG [skip ci]"
+          git push
