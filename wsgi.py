@@ -23,12 +23,18 @@ from server import handle  # noqa: E402
 _REASONS = {
     200: "OK", 400: "Bad Request", 401: "Unauthorized",
     404: "Not Found", 422: "Unprocessable Entity", 429: "Too Many Requests",
+    502: "Bad Gateway",
 }
 
 
 def application(environ, start_response):
     method = environ.get("REQUEST_METHOD", "GET")
     path = environ.get("PATH_INFO", "/") or "/"
+    # QUERY_STRING tidak termasuk di PATH_INFO — teruskan ke handle()
+    # supaya ?kota=... & ?tanggal=... sampai (dipakai /v1/sholat dll).
+    qs = environ.get("QUERY_STRING", "")
+    if qs:
+        path = path + "?" + qs
 
     headers = {}
     for k, v in environ.items():

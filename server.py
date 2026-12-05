@@ -2,8 +2,16 @@
 
 Jalankan: python3 server.py  (port 8080)
 Endpoint:
-  GET  /health    -> {"status": "ok"}
+  GET  /health    -> {"status": "ok"} (publik, tanpa auth)
   POST /v1/parse  header X-API-Key, body {"text": "..."} -> JSON hasil parser
+  GET  /v1/sholat?kota=Jakarta&tanggal=YYYY-MM-DD -> jadwal sholat (Kemenag)
+  GET  /v1/cuaca?kota=Jakarta / ?adm4=31.71.03.1001 -> prakiraan cuaca BMKG
+  GET  /v1/gempa[/terkini|/dirasakan] -> gempa BMKG
+  GET  /v1/horoskop?zodiak=aries / ?tanggal=YYYY-MM-DD (tgl lahir)
+       [&hari=YYYY-MM-DD] -> horoskop harian
+  Endpoint /v1/* butuh auth yang sama seperti /v1/parse: bila env
+  RAPIDAPI_PROXY_SECRET di-set, hanya request dengan header
+  X-RapidAPI-Proxy-Secret yang cocok; bila tidak, pakai X-API-Key.
   401 key hilang/salah, 400 body bukan JSON / text kosong,
   429 kuota harian key habis, 422 parser gagal (server tetap jalan).
 Kunci di keys.json, pemakaian harian di usage.json (dibuat otomatis).
@@ -18,9 +26,13 @@ import os
 import sys
 from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from parser import parse_receipt  # noqa: E402
+import bmkg  # noqa: E402
+import horoskop  # noqa: E402
+import sholat  # noqa: E402
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 KEYS_FILE = os.path.join(BASE, "keys.json")
@@ -47,23 +59,105 @@ def _today():
     return date.today().isoformat()
 
 
+def _auth(h):
+    """Cek auth untuk endpoint /v1/*. Kembalikan (True, key) bila lolos,
+    atau (False, status, payload) bila ditolak. Aturan sama seperti
+    /v1/parse: proxy secret bila di-set, kalau tidak X-API-Key."""
+    proxy_secret = os.environ.get("RAPIDAPI_PROXY_SECRET")
+    if proxy_secret:
+        if h.get("x-rapidapi-proxy-secret") != proxy_secret:
+            return False, 401, {"error": "missing or invalid proxy secret"}
+        return True, "rapidapi"
+    key = h.get("x-api-key")
+    keys = _load_json(KEYS_FILE, {})
+    if not key or key not in keys:
+        return False, 401, {"error": "missing or invalid X-API-Key"}
+    return True, key
+
+
+def _parse_date(s):
+    """'YYYY-MM-DD' -> datetime.date, atau None bila tidak valid."""
+    try:
+        y, m, d = (int(x) for x in s.split("-"))
+        return date(y, m, d)
+    except (ValueError, AttributeError):
+        return None
+
+
+def _dispatch_get(path, query):
+    """Tangani GET /v1/* (auth sudah dicek pemanggil)."""
+    if path == "/v1/sholat":
+        day = None
+        if query.get("tanggal"):
+            day = _parse_date(query["tanggal"])
+            if day is None:
+                return 400, {"error": "tanggal tidak valid, pakai YYYY-MM-DD"}, {}
+        result = sholat.get_schedule(query.get("kota") or "jakarta", day)
+        if result is None:
+            return 400, {
+                "error": "kota tidak dikenal: %s" % query.get("kota"),
+                "kota_didukung": sholat.supported_cities()}, {}
+        return 200, result, {}
+
+    if path == "/v1/cuaca":
+        status, payload = bmkg.get_cuaca(city=query.get("kota"),
+                                         adm4=query.get("adm4"))
+        return status, payload, {}
+
+    if path == "/v1/gempa":
+        status, payload = bmkg.get_gempa("terbaru")
+        return status, payload, {}
+    if path == "/v1/gempa/terkini":
+        status, payload = bmkg.get_gempa("terkini")
+        return status, payload, {}
+    if path == "/v1/gempa/dirasakan":
+        status, payload = bmkg.get_gempa("dirasakan")
+        return status, payload, {}
+
+    if path == "/v1/horoskop":
+        birthday = None
+        if query.get("tanggal"):
+            birthday = _parse_date(query["tanggal"])
+            if birthday is None:
+                return 400, {"error": "tanggal tidak valid, pakai YYYY-MM-DD"}, {}
+        day = None
+        if query.get("hari"):
+            day = _parse_date(query["hari"])
+            if day is None:
+                return 400, {"error": "hari tidak valid, pakai YYYY-MM-DD"}, {}
+        status, payload = horoskop.get_horoscope(
+            sign=query.get("zodiak"), birthday=birthday, day=day)
+        return status, payload, {}
+
+    return 404, {"error": "not found"}, {}
+
+
 def handle(method, path, headers, body):
     """Tangani satu request, kembalikan (status, payload_dict, extra_headers).
 
-    method: "GET"/"POST". path: "/health" atau "/v1/parse" (query diabaikan).
+    method: "GET"/"POST". path: "/health", "/v1/parse", "/v1/sholat",
+    "/v1/cuaca", "/v1/gempa[/terkini|/dirasakan]", "/v1/horoskop"
+    (query string boleh ikut, mis. "/v1/sholat?kota=Jakarta").
     headers: mapping nama-header -> nilai (besar-kecil huruf diabaikan).
     body: bytes body request (b"" kalau tidak ada).
     Dipakai handler http.server dan aplikasi WSGI (wsgi.py) — satu perilaku.
     """
     h = {str(k).lower(): v for k, v in dict(headers).items()}
-    path = path.split("?", 1)[0]
+    parsed = urlparse(path)
+    path_only = parsed.path
+    query = {k: v[0] for k, v in parse_qs(parsed.query).items()}
 
     if method == "GET":
-        if path == "/health":
+        if path_only == "/health":
             return 200, {"status": "ok"}, {}
+        if path_only.startswith("/v1/"):
+            authed = _auth(h)
+            if not authed[0]:
+                return authed[1], authed[2], {}
+            return _dispatch_get(path_only, query)
         return 404, {"error": "not found"}, {}
 
-    if method != "POST" or path != "/v1/parse":
+    if method != "POST" or path_only != "/v1/parse":
         return 404, {"error": "not found"}, {}
 
     # Kalau RAPIDAPI_PROXY_SECRET di-set (deploy produksi), HANYA
