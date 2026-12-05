@@ -1,0 +1,142 @@
+openapi: 3.0.3
+info:
+  title: Cuaca Indonesia — BMKG Weather Forecast API
+  description: |
+    Prakiraan cuaca 3 hari (tiap 3 jam) untuk 30 kota besar Indonesia,
+    langsung dari data terbuka BMKG — gratis, tanpa API key di sisi
+    sumber. Suhu, kondisi cuaca, kelembapan, angin, tutupan awan, dan
+    potensi hujan per slot waktu. Wajib mencantumkan BMKG sebagai sumber
+    (sudah ada di setiap respons).
+
+    Authentication is handled by RapidAPI: consumers send
+    `X-RapidAPI-Key` and `X-RapidAPI-Host`. Direct calls to the origin
+    are blocked by a proxy secret (see server.py).
+  version: 1.0.0
+servers:
+  - url: https://rendik28.pythonanywhere.com
+    description: Production on PythonAnywhere
+paths:
+  /v1/cuaca:
+    get:
+      summary: Prakiraan cuaca BMKG per kota
+      parameters:
+        - name: kota
+          in: query
+          required: false
+          schema:
+            type: string
+            default: Jakarta
+          description: Nama kota (30 kota besar). Default Jakarta.
+        - name: adm4
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Kode adm4 Kemendagri langsung (mis. 31.71.03.1001 untuk Kemayoran, Jakarta Pusat). Mengalahkan ?kota bila keduanya diisi.
+      responses:
+        '200':
+          description: Prakiraan cuaca 3 hari
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CuacaResult'
+              example:
+                kota: Kota Adm. Jakarta Pusat
+                provinsi: DKI Jakarta
+                kecamatan: Kemayoran
+                desa_kelurahan: Kemayoran
+                adm4: 31.71.03.1001
+                lintang: -6.1647214778
+                bujur: 106.8453837867
+                zona_waktu: Asia/Jakarta
+                prakiraan:
+                  - waktu_lokal: '2026-12-05 17:00:00'
+                    suhu_c: 29
+                    cuaca: Cerah Berawan
+                    cuaca_en: Partly Cloudy
+                    kode_cuaca: 2
+                    kelembapan_pct: 75
+                    angin_kmj: 3.6
+                    arah_angin: E
+                    tutupan_awan_pct: 70
+                    potensi_hujan_mm: 0.1
+                jumlah_slot: 19
+                sumber: BMKG
+        '400':
+          description: Kota tidak dikenal atau kode adm4 tidak valid
+        '401':
+          description: Missing or invalid RapidAPI key / proxy secret
+        '429':
+          description: Plan quota for this key is exhausted
+        '502':
+          description: BMKG tidak dapat dijangkau dari hosting
+components:
+  schemas:
+    CuacaResult:
+      type: object
+      properties:
+        kota:
+          type: string
+          example: Kota Adm. Jakarta Pusat
+        provinsi:
+          type: string
+          example: DKI Jakarta
+        kecamatan:
+          type: string
+          example: Kemayoran
+        desa_kelurahan:
+          type: string
+          example: Kemayoran
+        adm4:
+          type: string
+          example: 31.71.03.1001
+        lintang:
+          type: number
+          example: -6.1647214778
+        bujur:
+          type: number
+          example: 106.8453837867
+        zona_waktu:
+          type: string
+          example: Asia/Jakarta
+        prakiraan:
+          type: array
+          items:
+            type: object
+            properties:
+              waktu_lokal:
+                type: string
+                example: '2026-12-05 17:00:00'
+              suhu_c:
+                type: number
+                example: 29
+              cuaca:
+                type: string
+                example: Cerah Berawan
+              cuaca_en:
+                type: string
+                example: Partly Cloudy
+              kode_cuaca:
+                type: integer
+                example: 2
+              kelembapan_pct:
+                type: number
+                example: 75
+              angin_kmj:
+                type: number
+                example: 3.6
+              arah_angin:
+                type: string
+                example: E
+              tutupan_awan_pct:
+                type: number
+                example: 70
+              potensi_hujan_mm:
+                type: number
+                example: 0.1
+        jumlah_slot:
+          type: integer
+          example: 19
+        sumber:
+          type: string
+          example: BMKG

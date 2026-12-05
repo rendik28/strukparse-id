@@ -1,0 +1,146 @@
+openapi: 3.0.3
+info:
+  title: Gempa Terkini Indonesia — BMKG Earthquake API
+  description: |
+    Data gempa bumi Indonesia langsung dari feed JSON terbuka BMKG
+    (gratis, tanpa API key di sisi sumber): gempa terbaru, 15 gempa
+    terakhir bermagnitudo 5.0+, dan 15 gempa terakhir yang dirasakan.
+    Termasuk magnitudo, kedalaman, koordinat, wilayah, potensi tsunami,
+    laporan dirasakan, dan tautan peta guncangan (shakemap). Wajib
+    mencantumkan BMKG sebagai sumber (sudah ada di setiap respons).
+
+    CATATAN HOSTING: feed gempa tinggal di data.bmkg.go.id, yang TIDAK
+    ada di allowlist internet gratis PythonAnywhere (dicek 5 Des 2026).
+    Endpoint ini jalan dari server dengan internet penuh, tapi
+    kemungkinan besar mengembalikan 502 dari PythonAnywhere gratis
+    sampai domain itu diizinkan — lihat HANDOFF.md di repo.
+
+    Authentication is handled by RapidAPI: consumers send
+    `X-RapidAPI-Key` and `X-RapidAPI-Host`. Direct calls to the origin
+    are blocked by a proxy secret (see server.py).
+  version: 1.0.0
+servers:
+  - url: https://rendik28.pythonanywhere.com
+    description: Production on PythonAnywhere
+paths:
+  /v1/gempa:
+    get:
+      summary: Gempa terbaru (1 gempa)
+      responses:
+        '200':
+          description: Gempa terbaru BMKG
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GempaResult'
+              example:
+                jenis: terbaru
+                jumlah: 1
+                gempa:
+                  - tanggal: 04 Des 2026
+                    jam: 17:07:59 WIB
+                    datetime: '2026-12-04T10:07:59+00:00'
+                    lintang: 4.32 LS
+                    bujur: 101.96 BT
+                    koordinat: '-4.32,101.96'
+                    magnitudo: '4.4'
+                    kedalaman: 25 km
+                    wilayah: Pusat gempa berada di laut 73 km barat Seluma
+                    potensi_tsunami: Gempa ini dirasakan untuk diteruskan pada masyarakat
+                    dirasakan: II - III Kota Bengkulu
+                    peta_guncangan: https://data.bmkg.go.id/DataMKG/TEWS/20261204170759.mmi.jpg
+                sumber: BMKG
+        '401':
+          description: Missing or invalid RapidAPI key / proxy secret
+        '429':
+          description: Plan quota for this key is exhausted
+        '502':
+          description: BMKG tidak dapat dijangkau dari hosting
+  /v1/gempa/terkini:
+    get:
+      summary: 15 gempa terakhir magnitudo 5.0+
+      responses:
+        '200':
+          description: Daftar gempa M5+ terbaru
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GempaResult'
+        '401':
+          description: Missing or invalid RapidAPI key / proxy secret
+        '429':
+          description: Plan quota for this key is exhausted
+        '502':
+          description: BMKG tidak dapat dijangkau dari hosting
+  /v1/gempa/dirasakan:
+    get:
+      summary: 15 gempa terakhir yang dirasakan
+      responses:
+        '200':
+          description: Daftar gempa dirasakan terbaru
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GempaResult'
+        '401':
+          description: Missing or invalid RapidAPI key / proxy secret
+        '429':
+          description: Plan quota for this key is exhausted
+        '502':
+          description: BMKG tidak dapat dijangkau dari hosting
+components:
+  schemas:
+    GempaResult:
+      type: object
+      properties:
+        jenis:
+          type: string
+          enum: [terbaru, terkini, dirasakan]
+          example: terbaru
+        jumlah:
+          type: integer
+          example: 1
+        gempa:
+          type: array
+          items:
+            type: object
+            properties:
+              tanggal:
+                type: string
+                example: 04 Des 2026
+              jam:
+                type: string
+                example: 17:07:59 WIB
+              datetime:
+                type: string
+                example: '2026-12-04T10:07:59+00:00'
+              lintang:
+                type: string
+                example: 4.32 LS
+              bujur:
+                type: string
+                example: 101.96 BT
+              koordinat:
+                type: string
+                example: '-4.32,101.96'
+              magnitudo:
+                type: string
+                example: '4.4'
+              kedalaman:
+                type: string
+                example: 25 km
+              wilayah:
+                type: string
+                example: Pusat gempa berada di laut 73 km barat Seluma
+              potensi_tsunami:
+                type: string
+                nullable: true
+              dirasakan:
+                type: string
+                nullable: true
+              peta_guncangan:
+                type: string
+                nullable: true
+        sumber:
+          type: string
+          example: BMKG

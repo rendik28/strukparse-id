@@ -1,0 +1,111 @@
+openapi: 3.0.3
+info:
+  title: Jadwal Sholat Indonesia — Prayer Times API
+  description: |
+    Jadwal sholat harian untuk 30 kota besar Indonesia, dihitung secara
+    astronomis dengan metode Kementerian Agama RI (Kemenag): Subuh saat
+    Matahari 20 derajat di bawah ufuk, Isya 18 derajat, Ashar mazhab
+    Syafi'i, Imsak 10 menit sebelum Subuh, plus ihtiyat.
+
+    Divalidasi terhadap jadwal resmi Kemenag (bimasislam.kemenag.go.id)
+    untuk Jakarta, 5 Desember 2026: selisih maksimal 1 menit
+    (Imsak 03:57, Subuh 04:07, Terbit 05:26, Dzuhur 11:47, Ashar 15:12,
+    Maghrib 18:00, Isya 19:15).
+
+    Authentication is handled by RapidAPI: consumers send
+    `X-RapidAPI-Key` and `X-RapidAPI-Host`. Direct calls to the origin
+    are blocked by a proxy secret (see server.py).
+  version: 1.0.0
+servers:
+  - url: https://rendik28.pythonanywhere.com
+    description: Production on PythonAnywhere
+paths:
+  /v1/sholat:
+    get:
+      summary: Jadwal sholat harian per kota
+      parameters:
+        - name: kota
+          in: query
+          required: false
+          schema:
+            type: string
+            default: Jakarta
+          description: Nama kota (30 kota besar). Contoh: Jakarta, Surabaya, Bandung, Medan, Makassar, Jayapura.
+        - name: tanggal
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          description: Tanggal YYYY-MM-DD. Default hari ini.
+      responses:
+        '200':
+          description: Jadwal sholat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SholatResult'
+              example:
+                kota: Jakarta
+                tanggal: '2026-12-05'
+                zona: WIB
+                metode: Kemenag RI (Subuh 20 derajat, Isya 18 derajat, Ashar Syafi'i, ihtiyat)
+                jadwal:
+                  imsak: '03:57'
+                  subuh: '04:07'
+                  terbit: '05:26'
+                  dzuhur: '11:47'
+                  ashar: '15:12'
+                  maghrib: '18:00'
+                  isya: '19:15'
+                sumber: Dihitung astronomis dengan metode Kemenag RI; bukan jadwal resmi bimasislam.kemenag.go.id
+        '400':
+          description: Kota tidak dikenal atau tanggal tidak valid
+        '401':
+          description: Missing or invalid RapidAPI key / proxy secret
+        '429':
+          description: Plan quota for this key is exhausted
+components:
+  schemas:
+    SholatResult:
+      type: object
+      properties:
+        kota:
+          type: string
+          example: Jakarta
+        tanggal:
+          type: string
+          format: date
+          example: '2026-12-05'
+        zona:
+          type: string
+          enum: [WIB, WITA, WIT]
+          example: WIB
+        metode:
+          type: string
+        jadwal:
+          type: object
+          properties:
+            imsak:
+              type: string
+              example: '03:57'
+            subuh:
+              type: string
+              example: '04:07'
+            terbit:
+              type: string
+              example: '05:26'
+            dzuhur:
+              type: string
+              example: '11:47'
+            ashar:
+              type: string
+              example: '15:12'
+            maghrib:
+              type: string
+              example: '18:00'
+            isya:
+              type: string
+              example: '19:15'
+        sumber:
+          type: string

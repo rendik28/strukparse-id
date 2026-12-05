@@ -1,0 +1,115 @@
+openapi: 3.0.3
+info:
+  title: Horoskop Harian Indonesia — Daily Horoscope API
+  description: |
+    Horoskop harian 12 zodiak berbahasa Indonesia. Teks ditulis sendiri
+    (original, bukan salinan situs horoskop): 7 varian per zodiak untuk
+    kategori umum, plus teks karier, cinta, dan keuangan. Pemilihan teks
+    deterministik berdasarkan tanggal — tanggal yang sama selalu memberi
+    teks yang sama, tanggal berbeda mengganti teks.
+
+    Terima nama zodiak Indonesia atau Inggris (Aries, Taurus, Gemini,
+    Kanker/Cancer, Leo, Virgo, Libra, Skorpio/Scorpio, Sagitarius,
+    Kaprikornus/Capricorn, Akuarius/Aquarius, Pises/Pisces), atau tanggal
+    lahir untuk menentukan zodiak otomatis.
+
+    Hanya untuk hiburan — bukan nasihat medis, keuangan, atau keputusan
+    hidup.
+
+    Authentication is handled by RapidAPI: consumers send
+    `X-RapidAPI-Key` and `X-RapidAPI-Host`. Direct calls to the origin
+    are blocked by a proxy secret (see server.py).
+  version: 1.0.0
+servers:
+  - url: https://rendik28.pythonanywhere.com
+    description: Production on PythonAnywhere
+paths:
+  /v1/horoskop:
+    get:
+      summary: Horoskop harian satu zodiak
+      parameters:
+        - name: zodiak
+          in: query
+          required: false
+          schema:
+            type: string
+            default: aries
+          description: Nama zodiak (Indonesia/Inggris). Contoh: aries, kanker, skorpio, pises.
+        - name: tanggal
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          description: Tanggal lahir YYYY-MM-DD — dipakai bila ?zodiak tidak diisi.
+        - name: hari
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          description: Tanggal horoskop YYYY-MM-DD. Default hari ini.
+      responses:
+        '200':
+          description: Horoskop harian
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HoroskopResult'
+              example:
+                zodiak: Aries
+                zodiak_en: Aries
+                elemen: Api
+                rentang: 21 Mar - 19 Apr
+                tanggal: '2026-12-05'
+                horoskop:
+                  umum: Energimu sedang penuh hari ini. Salurkan ke satu hal yang sudah lama tertunda, bukan ke sepuluh hal sekaligus.
+                  karier: Idemu di rapat hari ini punya peluang didengar — sampaikan dengan singkat dan jelas.
+                  cinta: Jujur soal perasaanmu hari ini, pasanganmu justru menghargai keterbukaan itu.
+                  keuangan: Tahan dulu pembelian yang sifatnya keinginan, bukan kebutuhan.
+                angka_keberuntungan: 42
+                catatan: Hanya untuk hiburan — bukan nasihat medis, keuangan, atau keputusan hidup.
+        '400':
+          description: Zodiak tidak dikenal atau tanggal tidak valid
+        '401':
+          description: Missing or invalid RapidAPI key / proxy secret
+        '429':
+          description: Plan quota for this key is exhausted
+components:
+  schemas:
+    HoroskopResult:
+      type: object
+      properties:
+        zodiak:
+          type: string
+          example: Aries
+        zodiak_en:
+          type: string
+          example: Aries
+        elemen:
+          type: string
+          enum: [Api, Tanah, Udara, Air]
+          example: Api
+        rentang:
+          type: string
+          example: 21 Mar - 19 Apr
+        tanggal:
+          type: string
+          format: date
+          example: '2026-12-05'
+        horoskop:
+          type: object
+          properties:
+            umum:
+              type: string
+            karier:
+              type: string
+            cinta:
+              type: string
+            keuangan:
+              type: string
+        angka_keberuntungan:
+          type: integer
+          example: 42
+        catatan:
+          type: string
