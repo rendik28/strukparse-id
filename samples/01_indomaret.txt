@@ -1,0 +1,18 @@
+INDOMARET
+Jl. Merdeka No. 12, Jakarta
+Telp: 021-5551234
+No. Struk: 0012345678
+Tanggal: 05/12/2026 14:32
+Kasir: Siti
+--------------------------------
+Kopi Kapal Api 200g  18.500
+Mie Instan Goreng 2x  5.400
+Air Mineral 600ml  4.000
+Roti Tawar  13.500
+--------------------------------
+Subtotal  41.400
+PPN 11%  0
+Total  41.400
+Tunai  50.000
+Kembali  8.600
+Terima kasih

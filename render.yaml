@@ -1,0 +1,16 @@
+# Render Blueprint — StrukParse ID (free tier)
+# Deploy: hubungkan repo GitHub ini di dashboard Render, atau "New Web Service"
+# manual dengan start command: python3 server.py
+services:
+  - type: web
+    name: strukparse-id
+    env: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python3 server.py
+    envVars:
+      # Diisi SETELAH listing RapidAPI dibuat: ambil dari
+      # RapidAPI Studio > API ini > Gateway > Firewall Settings.
+      # Tanpa ini, server memakai mode key lokal (X-API-Key di keys.json).
+      - key: RAPIDAPI_PROXY_SECRET
+        sync: false

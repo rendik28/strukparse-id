@@ -1,0 +1,143 @@
+openapi: 3.0.3
+info:
+  title: StrukParse ID — Indonesian Receipt Parser API
+  description: |
+    Turn raw Indonesian receipt and invoice text into structured JSON.
+    Send the text of a struk (from Indomaret, Alfamart, warung, restaurant,
+    laundry, apotek, or a PT invoice) and get back the merchant, date,
+    line items, subtotal, tax (PPN), service charge, total, and payment
+    method — in one call, no AI cost on your side.
+
+    Authentication is handled by RapidAPI: consumers send
+    `X-RapidAPI-Key` and `X-RapidAPI-Host`. Direct calls to the origin
+    are blocked by a proxy secret (see server.py).
+  version: 1.0.0
+servers:
+  - url: https://strukparse-id.onrender.com
+    description: Production on Render (ganti dengan URL deploy kamu)
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: Service is up
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+  /v1/parse:
+    post:
+      summary: Parse an Indonesian receipt or invoice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - text
+              properties:
+                text:
+                  type: string
+                  description: Raw receipt/invoice text (OCR output or copied text)
+            example:
+              text: |
+                KOPI SENJA
+                Jl. Kenanga No. 12, Jakarta
+                05/12/2026
+                2 Kopi Susu Gula Aren 36000
+                1 Croissant Butter 18000
+                1 Air Mineral 5000
+                Subtotal 59000
+                PPN 11% 6490
+                TOTAL 65490
+                GoPay 65490
+      responses:
+        '200':
+          description: Parsed receipt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParseResult'
+              example:
+                merchant: KOPI SENJA
+                date: '2026-12-05'
+                items:
+                  - name: Kopi Susu Gula Aren
+                    qty: 2
+                    unit_price: 18000
+                    line_total: 36000
+                  - name: Croissant Butter
+                    qty: 1
+                    unit_price: 18000
+                    line_total: 18000
+                  - name: Air Mineral
+                    qty: 1
+                    unit_price: 5000
+                    line_total: 5000
+                subtotal: 59000
+                tax: 6490
+                service_charge: null
+                total: 65490
+                payment_method: GoPay
+                currency: IDR
+                confidence: 1.0
+        '400':
+          description: Body is not valid JSON or text is empty
+        '401':
+          description: Missing or invalid RapidAPI key / proxy secret
+        '429':
+          description: Plan quota for this key is exhausted
+components:
+  schemas:
+    ParseResult:
+      type: object
+      properties:
+        merchant:
+          type: string
+          nullable: true
+        date:
+          type: string
+          format: date
+          nullable: true
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              qty:
+                type: number
+              unit_price:
+                type: number
+                nullable: true
+              line_total:
+                type: number
+                nullable: true
+        subtotal:
+          type: number
+          nullable: true
+        tax:
+          type: number
+          nullable: true
+        service_charge:
+          type: number
+          nullable: true
+        total:
+          type: number
+          nullable: true
+        payment_method:
+          type: string
+          nullable: true
+        currency:
+          type: string
+          example: IDR
+        confidence:
+          type: number
+          description: 0-1, how confident the parser is in this result

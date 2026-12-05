@@ -1,0 +1,9 @@
+BANK BCA
+ATM BCA KCP SUDIRMAN
+Tanggal: 08/12/2026 10:20
+No. Kartu: 6019********1234
+--------------------------------
+Tarik Tunai  500.000
+Biaya Admin  5.000
+--------------------------------
+Total  505.000

@@ -1,0 +1,10 @@
+PARKIR MALL ARTHA
+Jl. Sudirman, Jakarta
+Tanggal: 05/12/2026 18:05
+No. Polisi: B 1234 XYZ
+--------------------------------
+Parkir Mobil 3 jam  15.000
+--------------------------------
+Total  15.000
+Tunai  20.000
+Kembali  5.000

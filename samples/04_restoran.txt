@@ -1,0 +1,14 @@
+RESTORAN PADANG MURAH
+Jl. Gajah Mada No. 88, Jakarta
+5 Des 2026 19:45
+Kasir: Budi
+--------------------------------
+Nasi Rendang 2  50000
+Es Jeruk 3  21000
+Kerupuk 1  5000
+--------------------------------
+Subtotal  76.000
+Service 5%  3.800
+PPN 11%  8.778
+Total  88.578
+QRIS  88.578
